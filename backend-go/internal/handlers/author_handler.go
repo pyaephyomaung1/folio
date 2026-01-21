@@ -47,7 +47,7 @@ func (h *AuthorHandler) Create(c *gin.Context) {
 }
 
 type AuthorUpdateRequest struct {
-	Name     string `json:"name" binding:"required"`
+	Name     string `json:"name"`
 	Bio      string `json:"bio"`
 	ImageURL string `json:"image_url"`
 }

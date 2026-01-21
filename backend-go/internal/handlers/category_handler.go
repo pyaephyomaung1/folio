@@ -44,7 +44,7 @@ func (h *CategoryHandler) Create(c *gin.Context) {
 }
 
 type CategoryUpdateRequest struct {
-	Name string `json:"name" binding:"required"`
+	Name string `json:"name"`
 }
 
 func (h *CategoryHandler) Update(c *gin.Context) {
