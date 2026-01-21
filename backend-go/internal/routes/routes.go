@@ -1,0 +1,30 @@
+package routes
+
+import (
+	"folio/internal/handlers"
+
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+)
+
+func InitRoutes(r *gin.Engine, db *gorm.DB) {
+	categoryHandler := handlers.NewCategoryHandler(db)
+	categories := r.Group("/categories")
+	{
+		categories.GET("", categoryHandler.List)
+		categories.GET("/:id", categoryHandler.Get)
+		categories.POST("", categoryHandler.Create)
+		categories.PUT("/:id", categoryHandler.Update)
+		categories.DELETE("/:id", categoryHandler.Delete)
+	}
+
+	authorHandler := handlers.NewAuthorHandler(db)
+	authors := r.Group("/authors")
+	{
+		authors.GET("", authorHandler.List)
+		authors.GET("/:id", authorHandler.Get)
+		authors.POST("", authorHandler.Create)
+		authors.PUT("/:id", authorHandler.Update)
+		authors.DELETE("/:id", authorHandler.Delete)
+	}
+}
