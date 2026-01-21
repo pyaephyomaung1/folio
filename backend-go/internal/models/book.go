@@ -7,6 +7,7 @@ type Book struct {
 	Title       string     `gorm:"not null" json:"title"`
 	ImageURL    string     `json:"image_url"`
 	Description string     `gorm:""`
+	PublishedAt time.Time  `gorm:"not null" json:"published_at"`
 	Stock       int        `gorm:"not null;default:0" json:"stock"`
 	AuthorID    string     `gorm:"not null" json:"author_id"`
 	Author      Author     `json:"author"`

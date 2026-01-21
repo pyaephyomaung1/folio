@@ -27,4 +27,10 @@ func InitRoutes(r *gin.Engine, db *gorm.DB) {
 		authors.PUT("/:id", authorHandler.Update)
 		authors.DELETE("/:id", authorHandler.Delete)
 	}
+
+	bookHandler := handlers.NewBookHandler(db)
+	books := r.Group("/books")
+	{
+		books.GET("", bookHandler.List)
+	}
 }
