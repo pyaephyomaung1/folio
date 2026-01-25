@@ -1,12 +1,14 @@
 package handlers
 
 import (
+	"errors"
 	"folio/internal/models"
 	"folio/internal/utils"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type AuthorHandler struct {
@@ -17,39 +19,22 @@ func NewAuthorHandler(db *gorm.DB) *AuthorHandler {
 	return &AuthorHandler{DB: db}
 }
 
-type AuthorCreateRequest struct {
-	ID       string `json:"id"`
-	Name     string `json:"name" binding:"required"`
-	Bio      string `json:"bio"`
-	ImageURL string `json:"image_url"`
-}
-
 func (h *AuthorHandler) Create(c *gin.Context) {
 	id, err := utils.GenerateAuthorID()
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "failed to create id"})
 	}
-	var request AuthorCreateRequest
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	var author models.Author
+	if err := c.ShouldBindJSON(&author); err != nil {
+		c.AbortWithError(400, err)
+	}
+	author.ID = id
+	result := h.DB.Create(&author)
+	if result.Error != nil {
+		c.AbortWithError(500, result.Error)
 		return
 	}
-	author := models.Author{ID: id, Name: request.Name, Bio: request.Bio, ImageURL: request.ImageURL}
-	if err := h.DB.Create(&author).Error; err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	c.JSON(http.StatusCreated, gin.H{
-		"message": "Category created successfully",
-		"data":    author,
-	})
-
-}
-
-type AuthorUpdateRequest struct {
-	Name     string `json:"name"`
-	Bio      string `json:"bio"`
-	ImageURL string `json:"image_url"`
+	c.JSON(201, author)
 }
 
 func (h *AuthorHandler) Update(c *gin.Context) {
@@ -58,33 +43,25 @@ func (h *AuthorHandler) Update(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
 		return
 	}
-	var request AuthorUpdateRequest
+	var request models.Author
 	if err := c.ShouldBindJSON(&request); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 	var author models.Author
-	if err := h.DB.First(&author, "id = ?", id).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "author not found"})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+
+	result := h.DB.Model(&author).Where("id = ?", id).Clauses(clause.Returning{}).Updates(request)
+	if result.Error != nil {
+		c.AbortWithError(500, result.Error)
 		return
 	}
-	if request.Name != "" {
-		author.Name = request.Name
-	}
-	if request.Bio != "" {
-		author.Bio = request.Bio
-	}
-	if request.ImageURL != "" {
-		author.ImageURL = request.ImageURL
-	}
-	if err := h.DB.Save(&author).Error; err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+
+	if result.RowsAffected == 0 {
+		c.AbortWithError(404, errors.New("not found"))
 		return
 	}
+
+	h.DB.First(&author, id)
 	c.JSON(http.StatusOK, gin.H{
 		"message": "author updated successfully",
 		"data":    author,

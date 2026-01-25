@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type CategoryHandler struct {
@@ -16,14 +17,9 @@ type CategoryHandler struct {
 func NewCategoryHandler(db *gorm.DB) *CategoryHandler {
 	return &CategoryHandler{DB: db}
 }
-
-type CategoryCreateRequest struct {
-	ID   string `json:"id"`
-	Name string `json:"name" binding:"required"`
-}
-
 func (h *CategoryHandler) Create(c *gin.Context) {
-	var request CategoryCreateRequest
+	var request models.Category
+
 	id, err := utils.GenerateCategoryID()
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "failed to create id"})
@@ -32,19 +28,15 @@ func (h *CategoryHandler) Create(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	category := models.Category{ID: id, Name: request.Name}
-	if err := h.DB.Create(&category).Error; err != nil {
+	request.ID = id
+	if err := h.DB.Create(&request).Error; err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusCreated, gin.H{
 		"message": "Category created successfully",
-		"data":    category,
+		"data":    request,
 	})
-}
-
-type CategoryUpdateRequest struct {
-	Name string `json:"name"`
 }
 
 func (h *CategoryHandler) Update(c *gin.Context) {
@@ -53,7 +45,7 @@ func (h *CategoryHandler) Update(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
 		return
 	}
-	var request CategoryUpdateRequest
+	var request models.Category
 	if err := c.ShouldBindJSON(&request); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err})
 		return
@@ -67,9 +59,9 @@ func (h *CategoryHandler) Update(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	category.Name = request.Name
-	if err := h.DB.Save(&category).Error; err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	result := h.DB.Model(&category).Where("id = ?", id).Clauses(clause.Returning{}).Updates(request)
+	if result.Error != nil {
+		c.AbortWithError(403, result.Error)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{

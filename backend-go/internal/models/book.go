@@ -4,7 +4,7 @@ import "time"
 
 type Book struct {
 	ID          string     `gorm:"primaryKey" json:"id"`
-	Title       string     `gorm:"not null" json:"title"`
+	Title       string     `gorm:"not null" json:"title" binding:"required"`
 	ImageURL    string     `json:"image_url"`
 	Description string     `gorm:""`
 	PublishedAt time.Time  `gorm:"not null" json:"published_at"`
