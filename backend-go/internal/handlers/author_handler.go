@@ -95,6 +95,25 @@ func (h *AuthorHandler) Get(c *gin.Context) {
 	})
 }
 
+func (h *AuthorHandler) GetAuthorBooks(c *gin.Context) {
+	var books []models.Book
+	id := c.Param("id")
+	if id == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	if err := h.DB.Raw("SELECT * FROM books b WHERE b.author_id = ?", id).Scan(&books); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "failed to get",
+			"error":   err,
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"status": "success",
+		"data":   books,
+	})
+}
+
 func (h *AuthorHandler) Delete(c *gin.Context) {
 	id := c.Param("id")
 	if id == "" {
